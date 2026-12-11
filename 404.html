@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crunchtime</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0E0F">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+  .invite { min-height: calc(100vh - 160px); display: grid; place-items: center; padding: 48px 0; }
+  .invite .card { max-width: 420px; margin: 0 auto; text-align: center; }
+  .invite h1 { margin: 0 0 16px; }
+  .invite p { color: var(--muted); margin: 0 0 24px; }
+  .code { display: inline-block; font: 800 56px/1 var(--cond); letter-spacing: .12em; padding: 16px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg2); margin: 0 0 16px; }
+  .copy { font: 700 16px/1 var(--sans); color: #111; background: var(--ink); border: 0; border-radius: 999px; padding: 14px 24px; cursor: pointer; }
+  .invite .stores { justify-content: center; margin-top: 32px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Crunchtime – Startseite"><img src="/assets/mark.png" alt="" width="32" height="32">Crunchtime</a>
+  </div>
+</header>
+
+<main class="invite wrap">
+  <div class="card" id="einladung" hidden>
+    <h1 class="t">Du bist eingeladen</h1>
+    <p>Lade Crunchtime, tippe auf „Ich habe einen Code“ und gib diesen Code ein.</p>
+    <div class="code" id="code"></div>
+    <div><button class="copy" id="kopieren" type="button">Code kopieren</button></div>
+    <div class="stores" aria-label="App-Downloads">
+      <span class="store"><b>App Store</b><span>bald</span></span>
+      <span class="store"><b>Google Play</b><span>bald</span></span>
+    </div>
+  </div>
+  <div class="card" id="fehlt" hidden>
+    <h1 class="t">Seite nicht gefunden</h1>
+    <p><a href="/">Zur Startseite</a></p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>© 2026 Crunchtime</span>
+    <nav aria-label="Rechtliches">
+      <a href="/impressum/">Impressum</a>
+      <a href="/datenschutz/">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var m = location.pathname.match(/^\/e\/([A-Za-z0-9]{6,16})\/?$/);
+    var code = m ? m[1].toUpperCase() : null;
+    if (!code || /[^A-Z2-9]/.test(code)) {
+      document.getElementById('fehlt').hidden = false;
+      return;
+    }
+    document.title = 'Einladung – Crunchtime';
+    document.getElementById('code').textContent = code;
+    document.getElementById('einladung').hidden = false;
+    var knopf = document.getElementById('kopieren');
+    knopf.addEventListener('click', function () {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(code).then(function () { knopf.textContent = 'Kopiert'; });
+    });
+  })();
+</script>
+</body>
+</html>

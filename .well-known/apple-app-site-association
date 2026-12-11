@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["6FNRN5PGBT.de.crunchtime.app"],
+        "components": [
+          { "/": "/e/*", "comment": "Einladung in den Verein" }
+        ]
+      }
+    ]
+  }
+}
