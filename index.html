@@ -1,123 +1,586 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" class="grund-a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Crunchtime – Fantasy-Handball für deinen Verein</title>
-<meta name="description" content="Crunchtime: Stell deine Mannschaft auf, verfolge jedes Tor live aus der Halle und sammle Crunch Points. Vereine erfassen ihre Spiele mit Crunchtime Data.">
-<meta name="theme-color" content="#0E0E0F">
+<title>Crunchtime – Handball-App für Fans und Vereine</title>
+<meta name="description" content="Crunchtime: Stell deine Mannschaft auf, erlebe jedes Tor live aus der Halle und sammle Crunch Points. Vereine erfassen ihre Spiele mit Mein Verein.">
+<meta name="theme-color" content="#0C0C0F">
+<link rel="canonical" href="https://crunchtime-handball.de/">
 <meta property="og:title" content="Crunchtime – Dein Verein. Dein Spiel.">
-<meta property="og:description" content="Fantasy-Handball, Liveticker und Statistiken für Amateurvereine. Pilot ab der Rückrunde 2026/27.">
+<meta property="og:description" content="Handball-App für Fans und Vereine: Lineup, Liveticker aus der Halle und Crunch Points. Pilot ab der Rückrunde 2026/27.">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
 <meta property="og:url" content="https://crunchtime-handball.de/">
-<meta property="og:image" content="https://crunchtime-handball.de/assets/apple-touch-icon.png">
+<meta property="og:image" content="https://crunchtime-handball.de/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Crunchtime: zwei Handys mit Liveticker und Lineup auf dem Hallenboden">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
+<script>
+/* Boden vom Server (Admin-App, „Technik → Website“): Holz oder Schwarzgrau. Bis zur Antwort neutrales Dunkel, dann blendet der Boden
+   weich ein. Kommt nach 700 ms nichts oder ein Fehler: Holz. Die Holzkachel lädt erst danach und bei Schwarzgrau nie.
+   Nichts wird auf dem Gerät gespeichert. Ohne JavaScript bleibt Holz (Klasse am <html>). */
+(function () {
+  var root = document.documentElement, fertig = false, ab = window.AbortController ? new AbortController() : null;
+  root.className = 'js';
+  function setze(boden) {
+    if (fertig) return; fertig = true;
+    if (ab) ab.abort();
+    if (boden === 'dark') { root.classList.add('grund-b'); return; }
+    var bild = new Image();
+    bild.onload = bild.onerror = function () { root.classList.add('grund-a'); };
+    bild.src = 'assets/b/boden.webp';
+  }
+  setTimeout(function () { setze('wood'); }, 700);
+  if (!window.fetch) { setze('wood'); return; }
+  fetch('https://igpshtkqvkmlzixeeqjs.supabase.co/rest/v1/website_settings?select=floor&apikey=sb_publishable_Yr0Topcmheyxm7Pb8FI0pg_ErVuZDBL', {cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ab ? ab.signal : undefined})
+    .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+    .then(function (d) { setze(d && d[0] && d[0].floor === 'dark' ? 'dark' : 'wood'); })
+    .catch(function () { setze('wood'); });
+})();
+</script>
+<style>
+/* Crunchtime – Website, Fassung 3: Die ganze Seite ist ein Spielfeld von Tor zu Tor. Ganze, freigestellte Handys liegen
+   auf derselben Fläche, meist zwei überlappend, keine Kästen. Grund A: gedimmtes Hallenholz mit Lichtkegeln, Grund B: Schwarzgrau.
+   Alle Maße der Handys in --u (1 % der Spalte), damit 320 und 430 dasselbe Bild zeigen. Bewegung nur über transform, scroll-gesteuert. */
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("assets/fonts/barlow-condensed-800-latin.woff2") format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #0C0C0F; --s1: #17171B; --ink: #F2F1EE; --mut: #BEBAB3; --dim: #8F8B85; --line: rgba(242, 241, 238, .1);
+  --wood: #D39A62; --red: #FF5A63; --gold: #E2B54A; --green: #3DDC97;
+  --cond: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --u: min(1vw, 5.2px);   /* 1 % der Spaltenbreite; breite Fenster zeigen die Handy-Seite mittig, höchstens 520 px */
+  --head: 56px; --gut: max(20px, env(safe-area-inset-left, 0px));
+  --rand: calc(1.5 * var(--u));      /* Seitenlinie; Handys bleiben mindestens 3vw vom Rand */
+  --tl: calc(5.6 * var(--u));        /* Torlinie unter der Kopfzeile (22 von 393 im Feld-SVG) */
+  --neun: calc(49.24 * var(--u));    /* tiefster Punkt der 9-m-Linie (193,5 von 393) */
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--head); background: var(--bg); }
+body { margin: 0; color: var(--ink); background: var(--bg); font: 17px/1.5 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--wood); outline-offset: 3px; border-radius: 6px; }
+/* Zeilenhöhe 1.0: Umlautpunkte der zweiten Zeile stehen frei unter der ersten (bei .88 klebten Ü/Ä an E/K) */
+h1, h2, h3 { font-family: var(--cond); font-weight: 800; text-transform: uppercase; margin: 0; line-height: 1; letter-spacing: -.005em; }
+p { margin: 0; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 30; background: var(--ink); color: #111; padding: 10px 16px; border-radius: 999px; font-weight: 700; text-decoration: none; }
+.skip:focus { top: 12px; }
+
+/* Kopf */
+.top { position: fixed; inset: 0 0 auto; z-index: 20; height: calc(var(--head) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) var(--gut) 0;
+  display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 0 auto; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none; font: 800 24px/1 var(--cond); text-transform: uppercase; letter-spacing: .02em; }
+.brand img { width: 28px; height: 28px; }
+.get, .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #111;
+  font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap; }
+.btn { height: 52px; padding: 0 26px; font-size: 17px; }
+.nav { display: none; }
+.menu { display: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #1F1F24; color: var(--ink); cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0; }
+.js .menu { display: inline-flex; }
+.menu i { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s; }
+.menu[aria-expanded="true"] i:first-child { transform: translateY(4px) rotate(45deg); }
+.menu[aria-expanded="true"] i:last-child { transform: translateY(-4px) rotate(-45deg); }
+.sheet { position: fixed; inset: 0; z-index: 15; max-width: 520px; margin: 0 auto; padding: calc(var(--head) + env(safe-area-inset-top, 0px) + 16px) var(--gut) 32px; background: var(--bg); display: flex; flex-direction: column; }
+.sheet[hidden] { display: none; }
+.sheet a { font: 800 40px/1 var(--cond); text-transform: uppercase; text-decoration: none; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.sheet .btn { margin-top: 32px; align-self: flex-start; font: 700 17px/1 var(--sans); text-transform: none; border: 0; padding: 0 26px; }
+.sheet .legal { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.sheet .legal a { font: 500 15px/1 var(--sans); text-transform: none; color: var(--mut); border: 0; padding: 12px 0; }
+
+/* Das Spielfeld: eine Fläche von Torlinie zu Torlinie, Seitenlinien laufen außen durch */
+/* Boden: ohne Klasse neutrales Dunkel (= Schwarzgrau), mit .grund-a blendet das Holz als eigene Ebene weich ein. Die Holzkachel
+   hängt nur an .grund-a und wird darum bei Schwarzgrau nie geladen. Linienfarben sind registriert, damit sie mit überblenden. */
+@property --linie { syntax: "<color>"; inherits: true; initial-value: rgba(242, 241, 238, .15); }
+@property --raum { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --kegel { syntax: "<color>"; inherits: true; initial-value: rgba(255, 255, 255, .04); }
+@property --kegel2 { syntax: "<color>"; inherits: true; initial-value: rgba(255, 255, 255, .015); }
+.feld { position: relative; isolation: isolate; overflow-x: clip; max-width: 520px; margin: 0 auto; background: #131316;   /* Lichtkegel und rollender Ball ragen seitlich hinaus */
+  --linie: rgba(242, 241, 238, .15); --raum: transparent; --kegel: rgba(255, 255, 255, .04); --kegel2: rgba(255, 255, 255, .015);
+  transition: --linie .7s ease, --raum .7s ease, --kegel .7s ease, --kegel2 .7s ease; }
+.feld::after { content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s ease; }
+.grund-a .feld { --linie: rgba(255, 244, 226, .28); --raum: rgba(30, 86, 57, .34); --kegel: rgba(255, 196, 130, .24); --kegel2: rgba(255, 196, 130, .09); }
+.grund-a .feld::after { opacity: 1; background: linear-gradient(rgba(9, 6, 3, .3), rgba(9, 6, 3, .3)), url(assets/b/boden.webp) 50% 0 / 100% auto repeat-y, #140E09; }
+.feld::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--head) + var(--tl)) var(--rand) var(--tl);
+  border-left: 2px solid var(--linie); border-right: 2px solid var(--linie); pointer-events: none; }
+.tor { position: absolute; z-index: -1; left: 0; width: 100%; height: auto; pointer-events: none; }
+.tor.oben { top: var(--head); }
+.tor.unten { bottom: 0; transform: scaleY(-1); }
+.tor .l { fill: none; stroke: var(--linie); stroke-width: 1.6; }
+.tor .s { stroke-dasharray: 7 6; }
+.tor .r { fill: var(--raum); }
+.tor .n { fill: none; stroke: var(--linie); stroke-width: 1.2; }
+.mitte { height: 2px; margin: 56px var(--rand) 0; background: var(--linie); }
+
+/* Abschnitte */
+.sec { position: relative; padding: 64px var(--gut) 0; }
+.tag { display: flex; align-items: center; gap: 8px; font: 700 13px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--wood); }
+.tag.live { color: var(--red); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls { 50% { opacity: .35; } }
+.sec h2 { margin-top: 14px; font-size: clamp(44px, calc(15.2 * var(--u)), 84px); }
+h1 span, h2 span { display: block; }
+h1 .r, h2 .r { padding-left: calc(17 * var(--u)); }
+.say { margin-top: 14px; color: var(--mut); max-width: 30em; }
+
+/* Paare: zwei ganze Handys. .g ist der Gerät-Umriss (Breite --d, Lage --x/--y in vw), das Bild ragt mit Schatten darüber hinaus. */
+.paar { position: relative; margin: 20px calc(-1 * var(--gut)) 0; }
+.paar::before { content: ""; position: absolute; z-index: -1; inset: -14% -18%; pointer-events: none;   /* Hallenlicht fällt auf die Handys */
+  background: radial-gradient(closest-side, var(--kegel), var(--kegel2) 58%, transparent); }
+.g { position: absolute; z-index: 1; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--d) * var(--u)); }
+.g.vorn { z-index: 2; }
+.g > img { position: absolute; max-width: none; }
+
+/* Plaketten auf der Handykante */
+.chip { position: absolute; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 7px; border-radius: 999px; white-space: nowrap;
+  background: #17171B; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .09); }
+.cap { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1A1408; font: 800 20px/1 var(--cond); font-style: normal; }
+.kap { border-radius: 24px; padding-right: 18px; }
+.kap b { display: block; font: 800 17px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.kap span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.3; color: var(--mut); }
+.plus { font: 800 24px/1 var(--cond); color: var(--green); padding-left: 9px; }
+.plus + span { font-size: 14px; color: var(--mut); }
+
+/* Ball: Bildstreifen mit 6 Lagen, das Licht bleibt oben; beim Scrollen rollt er ein Stück */
+.ball { position: absolute; z-index: 4; width: calc(24 * var(--u)); aspect-ratio: 325 / 320; overflow: hidden; pointer-events: none; }
+.ball img { width: 600%; max-width: none; height: 100%; }
+
+/* Einstieg: Überschrift liegt auf dem Torraum, kleine Schrift erst unter der 9-m-Linie */
+.hero { padding-top: calc(var(--head) + calc(9 * var(--u))); }
+.hero h1 { font-size: clamp(44px, calc(16.4 * var(--u)), 96px); }
+.hero .tag { margin-top: calc(var(--neun) - calc(32.8 * var(--u)) - calc(9 * var(--u)) + calc(3.8 * var(--u))); }
+.lead { margin-top: 12px; color: var(--mut); font-size: 17px; max-width: 24em; }
+.p-held { height: calc(96 * var(--u)); }
+.p-held .g1 { --x: 5; --y: 0; --d: 56; }
+.p-held .g2 { --x: 39; --y: 8; --d: 56; }
+.p-held .ball { left: calc(31 * var(--u)); top: calc(71 * var(--u)); }
+
+/* Deine Fünf */
+.p-fuenf { height: calc(91 * var(--u)); }
+.p-fuenf .g1 { --x: 8; --y: 14; --d: 58; }
+.p-fuenf .g2 { --x: 42; --y: 0; --d: 50; }
+.p-fuenf .kap { left: 4%; bottom: -30px; }
+
+/* Live */
+.ticker { position: relative; z-index: 3; list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; }
+.ticker li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.ticker li:nth-child(2) { padding-left: calc(10 * var(--u)); } .ticker li:nth-child(3) { padding-left: calc(4 * var(--u)); }
+.ticker time { color: var(--dim); font-variant-numeric: tabular-nums; width: 3.1em; }
+.ticker b { font: 800 16px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; color: var(--red); }
+.ticker b.w { color: var(--wood); }
+.ticker em { font-style: normal; margin-left: 2px; font: 800 17px/1 var(--cond); }
+.coin { flex: none; width: 26px; height: 26px; padding: 3px; border-radius: 50%; background: #F4F4F2; object-fit: contain; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.p-live { height: calc(76 * var(--u)); }
+.p-live .g1 { --x: 6; --y: 8; --d: 56; }
+.p-live .g2 { --x: 37; --y: 0; --d: 56; }
+
+/* Punkte */
+.p-punkte { height: calc(70 * var(--u)); }
+.p-punkte .g1 { --x: 7; --y: 8; --d: 57; }
+.p-punkte .g2 { --x: 38; --y: 0; --d: 56; }
+.p-punkte .f1 { right: -16%; top: 8%; }
+.p-punkte .f2 { left: 2%; bottom: -24px; }
+
+/* Bruch: volle Breite, helles Holz im Hallenlicht, oben und unten weich in den Grund */
+.bruch { position: relative; margin: 36px 0 0; }
+.bruch img { width: 100%; -webkit-mask-image: linear-gradient(transparent, #000 17%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 17%, #000 78%, transparent); }
+.bruch::after { content: ""; position: absolute; inset: 60% 0 -8%; background: linear-gradient(transparent, rgba(8, 6, 4, .5) 50%, transparent); pointer-events: none; }
+.bruch p { position: absolute; z-index: 1; left: var(--gut); bottom: 1.5%; font: 800 clamp(44px, calc(14 * var(--u)), 80px)/1 var(--cond); text-transform: uppercase; }
+.bruch p span { display: block; } .bruch p .r { padding-left: calc(17 * var(--u)); }
+
+/* Was wäre, wenn … */
+#tabelle { padding-top: 40px; }
+.p-prog { height: calc(96 * var(--u)); margin-top: 12px; }
+.p-prog .g1 { --x: 26; --y: 0; --d: 57; }
+.blase { position: absolute; z-index: 3; left: -36%; bottom: 18%; width: max-content; max-width: min(276px, calc(70 * var(--u))); padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: var(--ink); color: #15151A; font-weight: 700; font-size: 16px; line-height: 1.3; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.blase b { color: #8A5A33; margin-right: 4px; }
+.p-prog .ball { left: calc(3 * var(--u)); top: calc(14 * var(--u)); }
+
+/* Hub */
+.p-hub { height: calc(72 * var(--u)); }
+.p-hub .g1 { --x: 7; --y: 8; --d: 57; }
+.p-hub .g2 { --x: 38; --y: 0; --d: 56; }
+.coins { position: absolute; z-index: 3; right: -6%; bottom: -14px; display: flex; gap: 8px; }
+.coins img { width: 36px; height: 36px; padding: 4px; border-radius: 50%; background: #F4F4F2; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+.coins img:nth-child(2) { transform: translateY(8px); }
+
+/* Mein Verein */
+.p-verein { height: calc(74 * var(--u)); margin-top: 12px; }
+.p-verein .g1 { --x: 3; --y: 0; --d: 84; }
+.p-verein .g2 { --x: 62; --y: 17; --d: 34; }
+.punkte4 { list-style: none; margin: 4px 0 0; padding: 0; }
+.punkte4 li { padding: 12px 0; border-top: 1px solid var(--line); }
+.punkte4 li:last-child { border-bottom: 1px solid var(--line); }
+.punkte4 b { display: block; font: 800 22px/1 var(--cond); text-transform: uppercase; }
+.punkte4 span { display: block; margin-top: 4px; color: var(--mut); font-size: 15px; }
+
+/* App laden, Kontakt; darunter liegt der untere Torraum frei, nur der Ball */
+.stores { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
+.store { display: inline-flex; flex-direction: column; justify-content: center; min-width: 150px; height: 56px; padding: 0 18px; border-radius: 14px; background: var(--s1); box-shadow: inset 0 0 0 1px var(--line); }
+.store b { font-size: 16px; } .store span { font-size: 13px; color: var(--dim); }
+.contact { margin-top: 48px; }
+.contact h2 { font-size: clamp(36px, calc(10 * var(--u)), 64px); }
+.contact .btn { margin-top: 16px; }
+.mail { margin-top: 10px; color: var(--dim); font-size: 15px; }
+.end { padding-bottom: calc(var(--neun) + calc(6 * var(--u))); }
+.end .ball { left: calc(58 * var(--u)); bottom: calc(13 * var(--u)); }
+.foot { max-width: 520px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 24px var(--gut) calc(24px + env(safe-area-inset-bottom, 0px)); color: var(--dim); font-size: 15px; border-top: 1px solid var(--line); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.foot a { color: var(--mut); text-decoration: none; padding: 12px 0; display: inline-block; }
+@media (max-width: 359px) { .brand span { display: none; } }
+
+
+/* Bewegung: nur transform, an den Scroll gebunden. In der Mitte des Wegs (50 %) steht alles genau wie ohne Bewegung,
+   hinten langsamer als vorn. Ohne Unterstützung oder bei reduzierter Bewegung steht alles richtig still. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .g, .ball { animation: 1s linear both; animation-timeline: view(); animation-range: cover; }
+    .g { animation-name: hinten; }
+    .g.vorn { animation-name: vorn; }
+    .ball { view-timeline: --ball; animation-name: roll; animation-timeline: --ball; }
+    .ball img { animation: 1s steps(6, jump-none) both bild; animation-timeline: --ball; animation-range: cover; }
+  }
+}
+@keyframes hinten { from { transform: translateY(18px) rotate(-1.2deg); } to { transform: translateY(-18px) rotate(1.2deg); } }
+@keyframes vorn { from { transform: translateY(30px) rotate(1.6deg); } to { transform: translateY(-30px) rotate(-1.6deg); } }
+@keyframes roll { from { transform: translateX(calc(-5.8 * var(--u))); } to { transform: translateX(calc(5.8 * var(--u))); } }   /* 60° Drehung = Weg bei 22 vw Durchmesser */
+@keyframes bild { to { transform: translateX(-83.3333%); } }
+
+/* ===== Große Ansicht ab 700 px. Die Handy-Ansicht darüber bleibt Pixel für Pixel gleich. =====
+   Hochkant (Tablet): dieselbe Seite wie am Handy, nur größer. Quer (Computer, Tablet quer, Handy quer): Text und Handys
+   nebeneinander, Seite wechselt je Abschnitt; ein Paar ist etwa 76 % der Fensterhöhe hoch; der Torraum hat Meter nach Fensterhöhe. */
+.tor-g { display: none; }
+.g > picture, .bruch picture, .ball picture { display: contents; }
+.g > picture > img { position: absolute; max-width: none; }
+@media (min-width: 700px) {
+  .top, .foot { max-width: none; }
+  .nav { display: flex; gap: 2px; margin-right: 6px; }
+  .nav a { padding: 10px 14px; border-radius: 999px; color: var(--mut); font-weight: 600; font-size: 16px; text-decoration: none; }
+  .nav a:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
+  .js .menu { display: none; }
+  .say, .lead { font-size: 19px; }
+  .ticker li { font-size: 17px; } .ticker b { font-size: 18px; } .ticker em { font-size: 19px; }
+  .punkte4 b { font-size: 24px; } .punkte4 span { font-size: 16px; }
+  .tag { font-size: 14px; }
+  .grund-a .feld { --dim: #9C9892; }   /* gedämpfte Schrift auf hellen Holzdielen über 4,5 : 1 (Mail, Zeiten, „bald“) */
+}
+
+/* Hochkant: Spalte = Feld, höchstens so breit, dass ein Paar unter 75 % der Höhe bleibt */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  :root { --u: min(1vw, .75vh); --gut: max(32px, calc(5 * var(--u))); }
+  .top, .foot { padding-left: var(--gut); padding-right: var(--gut); }
+  .feld { max-width: min(100%, calc(100 * var(--u))); }
+  .sec { padding-top: calc(12 * var(--u)); }
+  .hero { padding-top: calc(var(--head) + calc(9 * var(--u))); }
+  .sec h2 { font-size: min(calc(15.2 * var(--u)), 120px); }
+  .hero h1 { font-size: min(calc(16.4 * var(--u)), 132px); }
+  .hero .tag { margin-top: calc(var(--neun) - 2 * min(calc(16.4 * var(--u)), 132px) - calc(5.2 * var(--u))); }
+  .bruch p { font-size: min(calc(14 * var(--u)), 116px); }
+  .contact h2 { font-size: min(calc(10 * var(--u)), 80px); }
+  .paar { margin-top: 28px; }
+}
+
+/* Quer: Computer und Tablet quer */
+@media (min-width: 700px) and (min-aspect-ratio: 1001/1000) {
+  :root {
+    --m: 3.6vh;                                 /* ein Meter Spielfeld: 9-m-Linie bei rund einem Drittel der Fensterhöhe */
+    --tl: calc(.9 * var(--m));
+    --rand: clamp(16px, 2.4vw, 48px);           /* Seitenlinien laufen außen */
+    --rpad: clamp(24px, 3.4vw, 64px);           /* Abstand Text/Handys zur Seitenlinie */
+    --cont: 1720px;
+    --innen: min(100vw - 2 * (var(--rand) + var(--rpad)), var(--cont));
+    --spalt: clamp(32px, 4.6vw, 88px);
+    --ph: 76vh;                                 /* Höhe eines Paars */
+  }
+  .top, .foot { padding-left: max(calc(var(--rand) + var(--rpad)), calc((100% - var(--cont)) / 2)); padding-right: max(calc(var(--rand) + var(--rpad)), calc((100% - var(--cont)) / 2)); }
+  .foot { align-items: center; }
+  .feld { max-width: none; }
+  .grund-a .feld::after { background-size: auto, calc(20 * var(--m)) auto; background-repeat: repeat; }
+  .feld::before { border-top: 2px solid var(--linie); border-bottom: 2px solid var(--linie); }
+  .tor { display: none; }
+  .tor-g { display: block; position: absolute; z-index: -1; left: 50%; width: calc(21.2 * var(--m)); height: calc(10.2 * var(--m)); transform: translateX(-50%); pointer-events: none; overflow: visible; }
+  .tor-g.oben { top: calc(var(--head) + var(--tl) - var(--m)); }
+  .tor-g.unten { bottom: calc(var(--tl) - var(--m)); transform: translateX(-50%) scaleY(-1); }
+  .tor-g .l { fill: none; stroke: var(--linie); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .tor-g .s { stroke-dasharray: 10 8; }
+  .tor-g .r { fill: var(--raum); }
+  .tor-g .n { fill: none; stroke: var(--linie); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+  /* Abschnitt: Text | Paar, bei .l gespiegelt. Ticker und Liste stehen unter dem Text. */
+  .sec { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr; column-gap: var(--spalt); align-items: center;
+    padding: 12vh max(calc(var(--rand) + var(--rpad)), calc((100% - var(--cont)) / 2)) 0; }
+  .txt { grid-column: 1; grid-row: 2; container-type: inline-size; }
+  .sec .ticker, .sec .punkte4 { grid-column: 1; grid-row: 3; margin-top: 28px; max-width: 30em; }
+  .paar { grid-column: 2; grid-row: 1 / -1; margin: 0; width: calc(100 * var(--u)); --u: min(calc(var(--ph) / var(--k)), calc(var(--innen) * .0058)); }
+  .sec.l { grid-template-columns: auto minmax(0, 1fr); }
+  .sec.l .txt, .sec.l .ticker, .sec.l .punkte4 { grid-column: 2; }
+  .sec.l .paar { grid-column: 1; }
+  .sec h2 { font-size: min(15.5cqi, 11.5vh, 128px); }
+  h1 .r { padding-left: 1.04em; } h2 .r { padding-left: 1.12em; }
+  .say { max-width: 26em; }
+
+  /* Einstieg: Überschrift mittig zwischen Torlinie und 9-m-Linie, kleine Schrift darunter, das erste Paar ganz im ersten Bild */
+  .hero { --f1: min(17.5cqi, 12vh, 160px); --a: calc((9 * var(--m) - 2 * var(--f1)) / 2);
+    padding-top: var(--head); grid-template-rows: auto; align-items: start; min-height: 100vh; }
+  .hero .txt { grid-row: 1; padding-top: var(--tl); }
+  .hero h1 { font-size: var(--f1); margin-top: var(--a); }   /* cqi gilt erst innerhalb von .txt */
+  .hero .tag { margin-top: calc(9 * var(--m) + 26px - var(--a) - 2 * var(--f1)); }
+  .hero .paar { grid-row: 1; margin-top: calc((100vh - var(--head) - var(--k) * var(--u)) / 2); }
+
+  /* Paare quer: höher gestaffelt, damit jedes Paar fast quadratisch ist */
+  .p-held { --k: 96; }
+  .p-fuenf { --k: 92; }
+  .p-live { --k: 92; height: calc(92 * var(--u)); }
+  .p-live .g1 { --x: 6; --y: 18; --d: 58; }
+  .p-live .g2 { --x: 35; --y: 0; --d: 58; }
+  .p-punkte { --k: 84; height: calc(84 * var(--u)); }
+  .p-punkte .g1 { --x: 6; --y: 18; --d: 60; }
+  .p-punkte .g2 { --x: 36; --y: 0; --d: 60; }
+  .p-prog { --k: 96; margin-top: 0; }
+  .p-hub { --k: 85; height: calc(85 * var(--u)); }
+  .p-hub .g1 { --x: 6; --y: 18; --d: 60; }
+  .p-hub .g2 { --x: 36; --y: 0; --d: 60; }
+  .p-verein { --k: 86; height: calc(86 * var(--u)); margin-top: 0; }
+  .p-verein .g1 { --x: 0; --y: 0; --d: 86; }
+  .p-verein .g2 { --x: 58; --y: 26; --d: 36; }
+
+  .chip { gap: 12px; padding: 9px 20px 9px 9px; }
+  .cap { width: 42px; height: 42px; font-size: 24px; }
+  .kap b { font-size: 20px; } .kap span { font-size: 16px; }
+  .plus { font-size: 30px; } .plus + span { font-size: 16px; }
+  .blase { font-size: 18px; max-width: min(320px, calc(70 * var(--u))); padding: 14px 18px; }
+  .coins img { width: 46px; height: 46px; padding: 5px; }
+
+  .mitte { margin-top: 12vh; }
+  .bruch { margin-top: 6vh; }   /* Breitbild 2,4 : 1, Ball rechts der Mitte, Spruch links auf dem Boden */
+  .bruch img { -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
+  .bruch::after { inset: 50% 0 -4%; }
+  .bruch p { left: max(calc(var(--rand) + var(--rpad)), calc((100% - var(--cont)) / 2)); bottom: 11%; font-size: min(12.5vh, 8.2vw, 156px); }
+  .bruch p .r { padding-left: 1.1em; }
+
+  /* App laden | Kontakt nebeneinander, darunter der freie untere Torraum mit dem Ball */
+  .end { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; align-items: start; padding-top: 16vh;
+    padding-bottom: calc(var(--tl) + 9 * var(--m) + 10vh); }
+  .end .txt { grid-row: 1; }
+  .end .contact { grid-column: 2; grid-row: 1; margin-top: calc(14px * 1.3 + 14px); container-type: inline-size; }   /* Überschrift auf Höhe von „App laden“ */
+  .end h2, .contact h2 { font-size: min(15.5cqi, 11.5vh, 128px); }
+  .end .ball { --u: calc(var(--m) * .2); left: calc(50% + 1.6 * var(--m)); bottom: calc(var(--tl) + 2.6 * var(--m)); }
+}
+@media (min-width: 700px) and (min-aspect-ratio: 1001/1000) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .g { animation-name: hinten-g; }
+    .g.vorn { animation-name: vorn-g; }
+  }
+}
+@keyframes hinten-g { from { transform: translateY(28px) rotate(-1.2deg); } to { transform: translateY(-28px) rotate(1.2deg); } }
+@keyframes vorn-g { from { transform: translateY(46px) rotate(1.6deg); } to { transform: translateY(-46px) rotate(-1.6deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .feld { transition: --linie .7s ease, --raum .7s ease, --kegel .7s ease, --kegel2 .7s ease !important; } .feld::after { transition: opacity .7s ease !important; } }
+</style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt</a>
-
 <header class="top">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Crunchtime – Startseite"><img src="assets/mark.png" alt="" width="32" height="32">Crunchtime</a>
-    <nav class="nav" aria-label="Seitenbereiche">
-      <a href="#fans">Für Fans</a>
-      <a href="#vereine">Für Vereine</a>
-      <a href="#kontakt">Kontakt</a>
-    </nav>
-  </div>
+  <a class="brand" href="#start" aria-label="Crunchtime – nach oben"><img src="assets/mark.webp" alt="" width="28" height="28"><span>Crunchtime</span></a>
+  <nav class="nav" aria-label="Seitenbereiche">
+    <a href="#fans">Für Fans</a>
+    <a href="#vereine">Für Vereine</a>
+    <a href="#kontakt">Kontakt</a>
+  </nav>
+  <a class="get" href="#laden">App laden</a>
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menü"><i></i><i></i></button>
 </header>
+<div class="sheet" id="sheet" hidden>
+  <a href="#fans">Für Fans</a>
+  <a href="#vereine">Für Vereine</a>
+  <a href="#kontakt">Kontakt</a>
+  <a class="btn" href="#laden">App laden</a>
+  <nav class="legal" aria-label="Rechtliches">
+    <a href="impressum/">Impressum</a><a href="datenschutz/">Datenschutz</a><a href="cookies/">Cookies</a>
+  </nav>
+</div>
 
-<main id="inhalt">
-  <section class="hall" aria-labelledby="titel">
-    <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="floor" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#1B1B21"/><stop offset="1" stop-color="#0E0E0F"/></radialGradient>
-        <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".8" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      </defs>
-      <rect width="1200" height="700" fill="url(#floor)"/>
-      <path class="cone" d="M560 -40H640L1060 700H140Z" fill="url(#cone)"/>
-      <g class="court">
-        <path d="M0 60H1200"/>
-        <path d="M540 60V28H660V60"/>
-        <path d="M300 60A240 240 0 0 0 540 300H660A240 240 0 0 0 900 60"/>
-        <path class="dash" d="M180 60A360 360 0 0 0 540 420H660A360 360 0 0 0 1020 60"/>
-      </g>
-    </svg>
-    <div class="wrap hero">
-      <div>
-        <h1 class="t" id="titel">Dein Verein.<br>Dein Spiel.</h1>
-        <p class="lead">Crunchtime macht jedes Spiel deines Handballvereins zu deinem Spiel: Du stellst deine Mannschaft auf, verfolgst jedes Tor live aus der Halle und sammelst Crunch Points. Vereine erfassen ihre Spiele mit Crunchtime Data.</p>
-        <div class="stores" aria-label="App-Downloads">
-          <span class="store"><b>App Store</b><span>bald</span></span>
-          <span class="store"><b>Google Play</b><span>bald</span></span>
-        </div>
-        <p class="pilot">Pilot ab der Rückrunde 2026/27 mit den ersten Vereinen</p>
-      </div>
-      <div class="phone"><img src="assets/shots/anmeldung.jpg" width="598" height="1300" alt="Crunchtime auf dem iPhone: Anmeldung mit dem Wappen des Vereins in der Halle im Flutlicht"></div>
+<main class="feld" id="inhalt">
+  <!-- Torraum maßstäblich: 20 m Feldbreite = 381,2 (19,06 je m), Pfosten 167,9/225,1, 6 m, 9 m gestrichelt, 7 m, 4 m -->
+  <svg class="tor oben" viewBox="0 0 393 210" aria-hidden="true">
+    <defs><clipPath id="feld-o"><rect x="5.9" y="0" width="381.2" height="210"/></clipPath></defs>
+    <path class="r" d="M53.5 22A114.4 114.4 0 0 0 167.9 136.4H225.1A114.4 114.4 0 0 0 339.5 22Z"/>
+    <path class="l" d="M53.5 22A114.4 114.4 0 0 0 167.9 136.4H225.1A114.4 114.4 0 0 0 339.5 22"/>
+    <path class="l s" clip-path="url(#feld-o)" d="M-3.6 22A171.5 171.5 0 0 0 167.9 193.5H225.1A171.5 171.5 0 0 0 396.6 22"/>
+    <path class="l" d="M5.9 22H387.1M187 155.4H206M195.05 98.2H197.95"/>
+    <path class="n" d="M167.9 22V3H225.1V22"/>
+  </svg>
+  <svg class="tor-g oben" viewBox="-106 0 212 102" aria-hidden="true">
+    <path class="r" d="M-75 10A60 60 0 0 0 -15 70H15A60 60 0 0 0 75 10Z"/>
+    <path class="l" d="M-75 10A60 60 0 0 0 -15 70H15A60 60 0 0 0 75 10"/>
+    <path class="l s" d="M-105 10A90 90 0 0 0 -15 100H15A90 90 0 0 0 105 10"/>
+    <path class="l" d="M-5 80H5M-0.75 50H0.75"/>
+    <path class="n" d="M-15 10V0H15V10"/>
+  </svg>
+
+  <section class="sec hero" id="start" aria-labelledby="t-start">
+    <div class="txt">
+      <h1 id="t-start"><span>Dein Verein.</span><span class="r">Dein Spiel.</span></h1>
+      <p class="tag">Handball-App für Fans und Vereine</p>
+      <p class="lead">Stell deine Mannschaft auf, erlebe jedes Tor live aus der Halle und sammle Crunch Points.</p>
+    </div>
+    <div class="paar p-held">
+      <div class="g g1" style="aspect-ratio: 660/978"><picture><source media="(min-width: 700px)" srcset="assets/b/g/e-live.webp 1194w, assets/b/e-live.webp 746w" sizes="(min-aspect-ratio: 1001/1000) 50vh, 64vw"><img src="assets/b/e-live.webp" fetchpriority="high" width="746" height="1060" style="width:113.03%;left:-4.09%;top:-0.61%" alt="Liveticker Mühlbrunn gegen Buchenfels, 25 zu 24"></picture></div>
+      <div class="g g2 vorn" style="aspect-ratio: 660/976"><picture><source media="(min-width: 700px)" srcset="assets/b/g/e-lineup.webp 1205w, assets/b/e-lineup.webp 753w" sizes="(min-aspect-ratio: 1001/1000) 51vh, 64vw"><img src="assets/b/e-lineup.webp" fetchpriority="high" width="753" height="1060" style="width:114.09%;left:-5.61%;top:-0.72%" alt="Mein Squad von TV Mühlbrunn auf dem Hallenboden"></picture></div>
+      <div class="ball" aria-hidden="true"><picture><source media="(min-width: 700px)" srcset="assets/b/g/ball-rollt.webp 2496w, assets/b/ball-rollt.webp 1560w" sizes="(min-aspect-ratio: 1001/1000) 114vh, 144vw"><img src="assets/b/ball-rollt.webp" width="1560" height="256" alt=""></picture></div>
     </div>
   </section>
 
-  <section class="band" id="fans" aria-labelledby="fans-t">
-    <div class="wrap">
-      <h2 class="t" id="fans-t">Für Fans</h2>
-      <p class="intro">Wähle deinen Verein und spiel mit – mit den Spielern aus dem echten Kader. Folgst du mehreren Vereinen, hast du in jedem einen eigenen Spielstand.</p>
-      <ul class="feats">
-        <li><h3>Aufstellen</h3><p>Vor jedem Spiel stellst du fünf Spieler auf, bestimmst einen Kapitän und tippst das Ergebnis.</p></li>
-        <li><h3>Live dabei</h3><p>Jedes Tor, jede Parade und jede Zeitstrafe kommt direkt aus der Halle. Auf Wunsch mit Mitteilung zu Anpfiff, Halbzeit und Endstand.</p></li>
-        <li><h3>Crunch Points</h3><p>Deine Spieler punkten mit jeder Aktion. Vergleiche dich in der Rangliste deines Vereins oder in einer eigenen Liga mit Freunden.</p></li>
-      </ul>
-      <div class="shots">
-        <figure><img src="assets/shots/naechstes-spiel.jpg" width="599" height="1300" loading="lazy" alt="Startseite mit dem nächsten Spiel TV Musterstadt gegen HSG Beispiel und Countdown"><figcaption><b>Nächstes Spiel</b>Countdown bis zum Anpfiff</figcaption></figure>
-        <figure><img src="assets/shots/live.jpg" width="599" height="1300" loading="lazy" alt="Laufendes Spiel mit Spielstand 18 zu 16 und Link zum Liveticker"><figcaption><b>Live</b>Spielstand und Liveticker aus der Halle</figcaption></figure>
-        <figure><img src="assets/shots/endstand.jpg" width="599" height="1300" loading="lazy" alt="Endstand 31 zu 27 mit Abstimmung zum Spieler des Spiels und Spielberichten"><figcaption><b>Endstand</b>Spieler des Spiels wählen, Spielbericht lesen</figcaption></figure>
-      </div>
+  <section class="sec l" id="fans" aria-labelledby="t-auf">
+    <div class="txt">
+      <p class="tag">Lineup</p>
+      <h2 id="t-auf"><span>Deine</span><span class="r">Fünf</span></h2>
+      <p class="say">Vor jedem Spiel stellst du fünf Spieler aus dem echten Kader auf und tippst das Ergebnis.</p>
+    </div>
+    <div class="paar p-fuenf">
+      <div class="g g1 vorn" style="aspect-ratio: 660/714"><picture><source media="(min-width: 700px)" srcset="assets/b/g/f-lineup.webp 1197w, assets/b/f-lineup.webp 748w" sizes="(min-aspect-ratio: 1001/1000) 55vh, 66vw"><img loading="lazy" decoding="async" src="assets/b/f-lineup.webp" width="748" height="805" style="width:113.33%;left:-4.39%;top:-1.68%" alt="Mein Squad: fünf Spieler auf dem Hallenboden, Finn Albrecht als Kapitän"></picture>
+        <div class="chip kap" aria-hidden="true"><i class="cap">C</i><p><b>Kapitän</b><span>Finn Albrecht zählt<br>anderthalbfach</span></p></div></div>
+      <div class="g g2" style="aspect-ratio: 660/1192"><picture><source media="(min-width: 700px)" srcset="assets/b/g/f-profil.webp 1205w, assets/b/f-profil.webp 753w" sizes="(min-aspect-ratio: 1001/1000) 48vh, 57vw"><img loading="lazy" decoding="async" src="assets/b/f-profil.webp" width="753" height="1278" style="width:114.09%;left:-5.61%;top:-0.67%" alt="Spielerprofil Finn Albrecht mit 262 Punkten"></picture></div>
     </div>
   </section>
 
-  <section class="band" id="vereine" aria-labelledby="vereine-t">
-    <div class="wrap">
-      <h2 class="t" id="vereine-t">Für Vereine</h2>
-      <p class="intro">Mit Crunchtime Data erfasst euer Verein jedes Spiel auf iPad, iPhone oder Mac. Daraus entstehen der Liveticker für eure Fans, Statistiken für das Trainerteam und auf Wunsch ein Spielbericht, den ihr vor dem Veröffentlichen freigebt.</p>
-      <div class="levels">
-        <div class="level"><h3>Standard</h3><p>Das Wichtigste für den Liveticker: Tore, Würfe und Strafen.</p></div>
-        <div class="level"><h3>Crunchtime</h3><p>Dazu Assists, Ballgewinne und Blocks für die volle Fantasy-Wertung.</p></div>
-        <div class="level"><h3>Crunchtime Pro</h3><p>Dazu die Wurfpositionen auf dem Spielfeld für die genaueste Auswertung.</p></div>
-      </div>
-      <ul class="feats">
-        <li><h3>Rollen</h3><p>Admin, Erfasser und Trainerteam bekommen genau die Rechte, die sie brauchen. Admins sind mit Zwei-Faktor geschützt.</p></li>
-        <li><h3>Spielplan</h3><p>Fällt ein Spiel aus oder wird verlegt, bekommen eure Fans automatisch eine Mitteilung.</p></li>
-        <li><h3>In der Halle</h3><p>Fans checken beim Heimspiel per QR-Code ein. Der Spieltagssieger kann bei euch einen Gewinn abholen.</p></li>
-      </ul>
+  <section class="sec" id="live" aria-labelledby="t-live">
+    <div class="txt">
+      <p class="tag live"><span class="dot"></span>Live</p>
+      <h2 id="t-live"><span>Live aus</span><span class="r">der Halle</span></h2>
+      <p class="say">Tor, Parade, Zeitstrafe: Alles kommt direkt aus der Halle auf dein Handy.</p>
+    </div>
+    <div class="paar p-live">
+      <div class="g g1" style="aspect-ratio: 660/843"><picture><source media="(min-width: 700px)" srcset="assets/b/g/l-live.webp 1178w, assets/b/l-live.webp 736w" sizes="(min-aspect-ratio: 1001/1000) 50vh, 63vw"><img loading="lazy" decoding="async" src="assets/b/l-live.webp" width="736" height="931" style="width:111.52%;left:-4.09%;top:-1.66%" alt="Liveticker mit Spielverlauf, 24 zu 24"></picture></div>
+      <div class="g g2 vorn" style="aspect-ratio: 660/849"><picture><source media="(min-width: 700px)" srcset="assets/b/g/l-spiel.webp 1205w, assets/b/l-spiel.webp 753w" sizes="(min-aspect-ratio: 1001/1000) 51vh, 64vw"><img loading="lazy" decoding="async" src="assets/b/l-spiel.webp" width="753" height="951" style="width:114.09%;left:-4.09%;top:-2.47%" alt="Spielverlauf mit Spieler des Spiels"></picture></div>
+    </div>
+    <ol class="ticker" aria-label="Liveticker">
+      <li><img loading="lazy" decoding="async" class="coin" src="assets/wappen/muehlbrunn.webp" alt="" width="26" height="26"><time>53:38</time><b>Tor</b>Finn Albrecht<em>25:24</em></li>
+      <li><img loading="lazy" decoding="async" class="coin" src="assets/wappen/buchenfels.webp" alt="" width="26" height="26"><time>52:40</time><b>Tor</b>Ole Engel<em>24:24</em></li>
+      <li><img loading="lazy" decoding="async" class="coin" src="assets/wappen/muehlbrunn.webp" alt="" width="26" height="26"><time>51:57</time><b class="w">Parade</b>Lukas Brenner</li>
+    </ol>
+  </section>
+
+  <section class="sec l" id="punkte" aria-labelledby="t-punkte">
+    <div class="txt">
+      <p class="tag">Punkte und Rangliste</p>
+      <h2 id="t-punkte"><span>Du gegen</span><span class="r">alle</span></h2>
+      <p class="say">Jede Aktion deiner Fünf bringt live Crunch Points, dein Kapitän zählt anderthalbfach.</p>
+    </div>
+    <div class="paar p-punkte">
+      <div class="g g1 vorn" style="aspect-ratio: 660/713"><picture><source media="(min-width: 700px)" srcset="assets/b/g/p-punkte.webp 1192w, assets/b/p-punkte.webp 745w" sizes="(min-aspect-ratio: 1001/1000) 54vh, 65vw"><img loading="lazy" decoding="async" src="assets/b/p-punkte.webp" width="745" height="812" style="width:112.88%;left:-4.39%;top:-2.81%" alt="Mein Squad live: Finn Albrecht als Kapitän mit 138 Punkten"></picture>
+        <div class="chip f1" aria-hidden="true"><span class="plus">+12</span><span>Tor · Albrecht</span></div>
+        <div class="chip f2" aria-hidden="true"><span class="plus">+6</span><span>Parade · Brenner</span></div></div>
+      <div class="g g2" style="aspect-ratio: 660/816"><picture><source media="(min-width: 700px)" srcset="assets/b/g/p-ranking.webp 1189w, assets/b/p-ranking.webp 743w" sizes="(min-aspect-ratio: 1001/1000) 54vh, 63vw"><img loading="lazy" decoding="async" src="assets/b/p-ranking.webp" width="743" height="911" style="width:112.58%;left:-4.09%;top:-2.21%" alt="Rangliste am Spieltag"></picture></div>
     </div>
   </section>
 
-  <section class="band" id="kontakt" aria-labelledby="kontakt-t">
-    <div class="wrap contact">
-      <div>
-        <h2 class="t" id="kontakt-t">Mitmachen</h2>
-        <p class="intro">Euer Verein möchte dabei sein, oder ihr habt Fragen zu Crunchtime? Schreibt uns.</p>
-      </div>
-      <div>
-        <!-- KONTAKT-E-MAIL: vorerst die Adresse aus dem Impressum. Sobald das Postfach
-             kontakt@crunchtime-handball.de existiert, hier an beiden Stellen austauschen. -->
-        <a class="mail" href="mailto:Leon.back@t-online.de">E-Mail schreiben</a>
-        <p class="mailtext">Leon.back@t-online.de</p>
-      </div>
+  <div class="mitte" aria-hidden="true"></div>
+  <figure class="bruch" aria-label="Handball auf dem Hallenboden">
+    <picture>
+      <source media="(min-width: 700px) and (min-aspect-ratio: 1001/1000)" srcset="assets/b/g/bruch-weit.webp 2880w, assets/b/g/bruch-weit-1440.webp 1440w" sizes="100vw" width="2880" height="1200">
+      <source media="(min-width: 700px)" srcset="assets/b/g/bruch.webp 1572w, assets/b/bruch.webp 786w" sizes="100vw" width="1572" height="1800">
+      <img src="assets/b/bruch.webp" width="786" height="900" loading="lazy" decoding="async" alt="Ein Handball im Hallenlicht auf dem Holzboden">
+    </picture>
+    <p aria-hidden="true"><span>Jede Aktion</span><span class="r">zählt.</span></p>
+  </figure>
+
+  <section class="sec" id="tabelle" aria-labelledby="t-tabelle">
+    <div class="txt">
+      <p class="tag">✦ Tabelle fragen</p>
+      <h2 id="t-tabelle"><span>Was wäre,</span><span class="r">wenn&nbsp;…</span></h2>
+      <p class="say">Frag die Tabelle, was ein Sieg bringt, und sieh sofort, wer wohin rutscht.</p>
+    </div>
+    <div class="paar p-prog">
+      <div class="g g1 vorn" style="aspect-ratio: 800/1349"><picture><source media="(min-width: 700px)" srcset="assets/b/g/t-prognose.webp 1464w, assets/b/t-prognose.webp 770w" sizes="(min-aspect-ratio: 1001/1000) 52vh, 66vw"><img loading="lazy" decoding="async" src="assets/b/t-prognose.webp" width="770" height="1233" style="width:114.38%;left:-4.38%;top:-1.63%" alt="Tabelle der Landesliga Nord mit Prognose: TV Mühlbrunn springt auf Platz 1"></picture>
+        <p class="blase" aria-hidden="true"><b>✦</b>Wer hat die beste Abwehr?</p></div>
+      <div class="ball" aria-hidden="true"><picture><source media="(min-width: 700px)" srcset="assets/b/g/ball-rollt.webp 2496w, assets/b/ball-rollt.webp 1560w" sizes="(min-aspect-ratio: 1001/1000) 114vh, 144vw"><img loading="lazy" decoding="async" src="assets/b/ball-rollt.webp" width="1560" height="256" alt=""></picture></div>
     </div>
   </section>
+
+  <section class="sec l" id="hub" aria-labelledby="t-hub">
+    <div class="txt">
+      <p class="tag">Hub</p>
+      <h2 id="t-hub"><span>Alles auf</span><span class="r">einen Blick</span></h2>
+      <p class="say">Stories, Liveticker, Tabelle und News deines Vereins an einem Ort.</p>
+    </div>
+    <div class="paar p-hub">
+      <div class="g g1 vorn" style="aspect-ratio: 660/735"><picture><source media="(min-width: 700px)" srcset="assets/b/g/h-hub.webp 1194w, assets/b/h-hub.webp 746w" sizes="(min-aspect-ratio: 1001/1000) 54vh, 65vw"><img loading="lazy" decoding="async" src="assets/b/h-hub.webp" width="746" height="832" style="width:113.03%;left:-4.09%;top:-2.59%" alt="Hub von TV Mühlbrunn mit Stories, laufendem Spiel und Tabelle"></picture>
+        <div class="coins" aria-hidden="true"><img loading="lazy" decoding="async" src="assets/wappen/muehlbrunn.webp" alt="" width="36" height="36"><img loading="lazy" decoding="async" src="assets/wappen/buchenfels.webp" alt="" width="36" height="36"></div></div>
+      <div class="g g2" style="aspect-ratio: 660/828"><picture><source media="(min-width: 700px)" srcset="assets/b/g/h-punkte.webp 1192w, assets/b/h-punkte.webp 745w" sizes="(min-aspect-ratio: 1001/1000) 53vh, 64vw"><img loading="lazy" decoding="async" src="assets/b/h-punkte.webp" width="745" height="931" style="width:112.88%;left:-4.39%;top:-2.66%" alt="Mein Squad im Spiel mit Live-Punkten"></picture></div>
+    </div>
+  </section>
+
+  <section class="sec" id="vereine" aria-labelledby="t-vereine">
+    <div class="txt">
+      <p class="tag">Für Vereine</p>
+      <h2 id="t-vereine"><span>Mein</span><span class="r">Verein</span></h2>
+      <p class="say">Ihr erfasst eure Spiele selbst, daraus entstehen Liveticker, Statistik und Punkte für eure Fans.</p>
+    </div>
+    <div class="paar p-verein">
+      <div class="g g1" style="aspect-ratio: 1100/706"><picture><source media="(min-width: 700px)" srcset="assets/b/g/v-ipad.webp 2074w, assets/b/v-ipad.webp 1170w" sizes="(min-aspect-ratio: 1001/1000) 86vh, 99vw"><img loading="lazy" decoding="async" src="assets/b/v-ipad.webp" width="1170" height="823" style="width:117.82%;left:-5.91%;top:-6.66%" alt="Mein Verein auf dem iPad: Erfassung eines Tors mit Schütze und Assist"></picture></div>
+      <div class="g g2 vorn" style="aspect-ratio: 500/818"><picture><source media="(min-width: 700px)" srcset="assets/b/g/v-iphone.webp 914w, assets/b/v-iphone.webp 460w" sizes="(min-aspect-ratio: 1001/1000) 35vh, 39vw"><img loading="lazy" decoding="async" src="assets/b/v-iphone.webp" width="460" height="707" style="width:114.20%;left:-5.60%;top:-0.49%" alt="Mein Verein auf dem iPhone im laufenden Spiel"></picture></div>
+    </div>
+    <ul class="punkte4">
+      <li><b>iPad, iPhone, Mac</b><span>Jede Aktion mit einem Tippen, am Mac auch per Tastatur.</span></li>
+      <li><b>Drei Stufen</b><span>Ihr wählt, wie genau ihr erfasst.</span></li>
+      <li><b>Spielplan</b><span>Bei Ausfall oder Verlegung bekommen eure Fans eine Mitteilung.</span></li>
+      <li><b>Rollen</b><span>Admin, Trainerteam, Erfassung, Mannschaft.</span></li>
+    </ul>
+  </section>
+
+  <section class="sec end" id="laden" aria-labelledby="t-laden">
+    <div class="txt">
+      <p class="tag">Pilot ab der Rückrunde 2026/27</p>
+      <h2 id="t-laden">App laden</h2>
+      <p class="say">Crunchtime für iPhone und Android, „Mein Verein“ für iPad, iPhone und Mac.</p>
+      <div class="stores">
+        <span class="store"><b>App Store</b><span>bald</span></span>
+        <span class="store"><b>Google Play</b><span>bald</span></span>
+      </div>
+    </div>
+    <div class="contact" id="kontakt">
+      <h2>Kontakt</h2>
+      <p class="say">Euer Verein möchte dabei sein? Schreibt uns.</p>
+      <!-- KONTAKT-E-MAIL: vorerst die Adresse aus dem Impressum. Sobald das Postfach
+           kontakt@crunchtime-handball.de existiert, hier an beiden Stellen austauschen. -->
+      <a class="btn" href="mailto:Leon.back@t-online.de">E-Mail schreiben</a>
+      <p class="mail">Leon.back@t-online.de</p>
+    </div>
+    <div class="ball" aria-hidden="true"><picture><source media="(min-width: 700px)" srcset="assets/b/g/ball-rollt.webp 2496w, assets/b/ball-rollt.webp 1560w" sizes="(min-aspect-ratio: 1001/1000) 114vh, 144vw"><img loading="lazy" decoding="async" src="assets/b/ball-rollt.webp" width="1560" height="256" alt=""></picture></div>
+  </section>
+
+  <svg class="tor unten" viewBox="0 0 393 210" aria-hidden="true">
+    <defs><clipPath id="feld-u"><rect x="5.9" y="0" width="381.2" height="210"/></clipPath></defs>
+    <path class="r" d="M53.5 22A114.4 114.4 0 0 0 167.9 136.4H225.1A114.4 114.4 0 0 0 339.5 22Z"/>
+    <path class="l" d="M53.5 22A114.4 114.4 0 0 0 167.9 136.4H225.1A114.4 114.4 0 0 0 339.5 22"/>
+    <path class="l s" clip-path="url(#feld-u)" d="M-3.6 22A171.5 171.5 0 0 0 167.9 193.5H225.1A171.5 171.5 0 0 0 396.6 22"/>
+    <path class="l" d="M5.9 22H387.1M187 155.4H206M195.05 98.2H197.95"/>
+    <path class="n" d="M167.9 22V3H225.1V22"/>
+  </svg>
+  <svg class="tor-g unten" viewBox="-106 0 212 102" aria-hidden="true">
+    <path class="r" d="M-75 10A60 60 0 0 0 -15 70H15A60 60 0 0 0 75 10Z"/>
+    <path class="l" d="M-75 10A60 60 0 0 0 -15 70H15A60 60 0 0 0 75 10"/>
+    <path class="l s" d="M-105 10A90 90 0 0 0 -15 100H15A90 90 0 0 0 105 10"/>
+    <path class="l" d="M-5 80H5M-0.75 50H0.75"/>
+    <path class="n" d="M-15 10V0H15V10"/>
+  </svg>
 </main>
 
 <footer class="foot">
-  <div class="wrap">
-    <span>© 2026 Crunchtime</span>
-    <nav aria-label="Rechtliches">
-      <a href="impressum/">Impressum</a>
-      <a href="datenschutz/">Datenschutz</a>
-    </nav>
-  </div>
+  <span>© 2026 Crunchtime</span>
+  <nav aria-label="Rechtliches">
+    <a href="impressum/">Impressum</a>
+    <a href="datenschutz/">Datenschutz</a>
+    <a href="cookies/">Cookies</a>
+  </nav>
 </footer>
+<script src="assets/seite.js" defer></script>
 </body>
 </html>

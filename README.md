@@ -1,14 +1,21 @@
 # Crunchtime-Web
 
-Website für **crunchtime-handball.de** mit Startseite, Impressum und Datenschutz (für die Website). Die Seite ist reines HTML und CSS, braucht keinen Build-Schritt und setzt keine Cookies, Tracker oder Fremd-Dienste ein. Schrift und Bilder liegen in `assets/`.
+Website für **crunchtime-handball.de** mit Startseite, Impressum und Datenschutz (für die Website). Die Seite ist reines HTML und CSS mit einem kleinen Skript, braucht keinen Build-Schritt und setzt keine Cookies, Tracker oder Fremd-Dienste ein. Schrift und Bilder liegen in `assets/`.
+
+Den Boden der Startseite (Holz oder Schwarzgrau) stellt der Hauptadmin in der Admin-App unter „Technik → Website“ um. Die Seite fragt ihn beim Laden einmal bei Supabase (Live) ab und zeigt ohne Antwort nach 700 ms Holz. Ohne JavaScript gibt es auch Holz.
 
 ```
-index.html               Startseite
+index.html               Startseite (Stil inline, Torraum und Handys)
 impressum/index.html     Impressum
 datenschutz/index.html   Datenschutz für die Website
+cookies/index.html       Cookies (keine)
 assets/site.css          gemeinsames Aussehen
 assets/fonts/            Barlow Condensed 800 (SIL Open Font License, Lizenz liegt bei)
-assets/shots/            App-Fotos, nur Demo-Vereine (TV Musterstadt, HSG Beispiel)
+assets/b/                Bilder der Startseite (WebP, erfundene Vereine), g/ in groß für Tablet und Computer
+assets/wappen/           erfundene Wappen für den Ticker
+assets/seite.js          Menü auf dem Handy
+assets/og.jpg            Vorschaubild beim Teilen (1200 × 630)
+assets/shots/            alte App-Fotos der ersten Startseite, nicht mehr verlinkt
 CNAME                    crunchtime-handball.de (für GitHub Pages)
 .nojekyll                GitHub Pages veröffentlicht die Dateien unverändert
 ```
